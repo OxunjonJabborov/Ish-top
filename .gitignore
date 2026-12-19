@@ -218,3 +218,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Golden dataset: haqiqiy rezyumelar (shaxsiy ma'lumot) GitHub'ga chiqmasin
+data/golden/*
+!data/golden/README.md
