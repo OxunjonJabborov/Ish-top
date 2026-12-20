@@ -7,6 +7,7 @@ from rezyume.pdf import (
     MatnTopilmadi,
     PDFOqilmadi,
     PDFXatosi,
+    _cid_tozala,
     extract_text,
 )
 
@@ -54,6 +55,11 @@ def test_pdf_bolmagan_fayl():
 def test_katta_fayl_rad_etiladi():
     with pytest.raises(FaylJudaKatta):
         extract_text(b"0" * (MAKS_HAJM + 1))
+
+
+def test_cid_belgilari_tozalanadi():
+    matn = "Loyiha\n(cid:127) Birinchi ish\n(cid:127) Ikkinchi(cid:3) ish"
+    assert _cid_tozala(matn) == "Loyiha\n• Birinchi ish\n• Ikkinchi ish"
 
 
 def test_hamma_xatolar_bitta_sinfdan():

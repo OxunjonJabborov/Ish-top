@@ -5,6 +5,7 @@ Skanerlangan (rasm ko'rinishidagi) PDF qo'llab-quvvatlanmaydi.
 """
 
 import io
+import re
 from pathlib import Path
 
 import pdfplumber
@@ -40,6 +41,15 @@ def _baytlarni_ol(manba: str | Path | bytes) -> bytes:
     return Path(manba).read_bytes()
 
 
+def _cid_tozala(matn: str) -> str:
+    """Shrift jadvalida yo'q belgilarni ("(cid:127)") tozalaydi.
+
+    Qator boshida bu odatda ro'yxat nuqtasi, shuning uchun "•" ga aylanadi.
+    """
+    matn = re.sub(r"^\s*\(cid:\d+\)", "•", matn, flags=re.MULTILINE)
+    return re.sub(r"\(cid:\d+\)", "", matn)
+
+
 def extract_text(manba: str | Path | bytes) -> str:
     """PDF'dan matnni sahifama-sahifa oladi.
 
@@ -62,6 +72,7 @@ def extract_text(manba: str | Path | bytes) -> str:
         raise PDFOqilmadi("Fayl PDF emas yoki buzilgan.") from xato
 
     matn = "\n\n".join(s.strip() for s in sahifalar if s.strip())
+    matn = _cid_tozala(matn)
 
     # 3. Matn juda kam bo'lsa, PDF rasmlardan iborat (skaner).
     if len(matn) < MIN_BELGILAR:
