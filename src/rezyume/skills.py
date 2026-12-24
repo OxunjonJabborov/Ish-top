@@ -9,12 +9,16 @@ Qoidalar:
       "GitHub Actions" ichidagi "GitHub" alohida sanalmaydi.
     - O'zbekcha qo'shimchalar ruxsat etiladi: Python'da, Pythonda, Djangoni.
     - Havoladagi nom ("github.com/ali") ko'nikma hisoblanmaydi.
+    - GitHub va Excel ko'pincha havola yorlig'i yoki natija sifatida tilga
+      olinadi ("GitHub · 2026", "Excel'ga eksport"). Rezyumeda ko'nikmalar
+      bo'limi bo'lsa, ular faqat shu bo'limda topilganda sanaladi.
 """
 
 import re
 
 from rezyume.kirill import cyrillic_to_latin
 from rezyume.normalize import normalize_letters
+from rezyume.sections import split_sections
 
 # Asosiy nom -> yozilish variantlari (kichik harfda).
 # Yangi ko'nikma yoki sinonim uchrasa, faqat shu jadvalga qo'shiladi.
@@ -115,6 +119,13 @@ LUGAT = {
 # kichik harfda oddiy so'z bo'lib qolishi mumkin ("click", "solid", "c").
 KATTA_HARFLI = {"C", "Click", "SOLID", "OOP", "DNS", "TLS", "SSL/TLS", "SSH", "DSA"}
 
+# Oddiy variant bilan ifodalab bo'lmaydiganlar (tayyor regex).
+# "async Python" -> asyncio, lekin "Python" ham alohida topilishi kerak.
+MAXSUS = {"asyncio": [r"(?<![\w+#])async(?=\s+python\b)"]}
+
+# Ko'nikmalar bo'limi bo'lsa, faqat o'sha yerda sanaladiganlar.
+FAQAT_BOLIMDA = {"GitHub", "Microsoft Excel"}
+
 # Ko'nikma nomidan keyin keladigan o'zbekcha qo'shimchalar.
 QOSHIMCHALAR = [
     "dagi", "dan", "da", "ni", "ning", "ga", "larni", "larda", "lar", "chi",
@@ -141,12 +152,14 @@ _NAQSHLAR = [
         ((nom, v) for nom, variantlar in LUGAT.items() for v in variantlar),
         key=lambda juft: -len(juft[1]),
     )
+] + [
+    (re.compile(naqsh, re.IGNORECASE), nom)
+    for nom, naqshlar in MAXSUS.items() for naqsh in naqshlar
 ]
 
 
-def extract_skills(matn: str) -> list[str]:
-    """Matndagi ko'nikmalarni birinchi uchragan tartibida qaytaradi (takrorsiz)."""
-    matn = normalize_letters(cyrillic_to_latin(matn))
+def _topish(matn: str) -> list[str]:
+    """Normallashtirilgan matndan ko'nikmalarni birinchi uchragan tartibida topadi."""
     band = [False] * len(matn)
     topilgan: list[tuple[int, str]] = []
 
@@ -161,4 +174,16 @@ def extract_skills(matn: str) -> list[str]:
     for _, nom in sorted(topilgan):
         if nom not in natija:
             natija.append(nom)
+    return natija
+
+
+def extract_skills(matn: str) -> list[str]:
+    """Matndagi ko'nikmalarni birinchi uchragan tartibida qaytaradi (takrorsiz)."""
+    matn = normalize_letters(cyrillic_to_latin(matn))
+    natija = _topish(matn)
+
+    bolim = split_sections(matn).get("skills")
+    if bolim is not None:
+        bolimdagilar = set(_topish(bolim))
+        natija = [n for n in natija if n not in FAQAT_BOLIMDA or n in bolimdagilar]
     return natija

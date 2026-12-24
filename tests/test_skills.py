@@ -58,3 +58,24 @@ def test_takrorsiz():
 
 def test_bosh_matn():
     assert extract_skills("") == []
+
+
+def test_async_python_asyncio():
+    assert extract_skills("async Python bilan ishlaganman") == ["asyncio", "Python"]
+    assert extract_skills("async/await") == []
+
+
+def test_github_faqat_konikmalar_bolimida():
+    rezyume = """LINKS GitHub, LinkedIn
+EXPERIENCE
+Hisobotlar Excel'ga eksport qilinadi, kod GitHub'da
+SKILLS
+Python, Docker"""
+    assert extract_skills(rezyume) == ["Python", "Docker"]
+
+    bolimda = rezyume + ", GitHub, Excel"
+    assert extract_skills(bolimda) == ["GitHub", "Microsoft Excel", "Python", "Docker"]
+
+
+def test_bolim_yoq_bolsa_hammasi_sanaladi():
+    assert extract_skills("GitHub va Excel") == ["GitHub", "Microsoft Excel"]
