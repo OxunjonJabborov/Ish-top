@@ -18,9 +18,19 @@
 - Qolgan xatolar: "GitHub" havola yorlig'i sifatida ("LINKS ... GitHub", loyiha sarlavhasidagi "GitHub") ko'nikma deb topiladi; "exported to Excel/CSV" -> Excel; "algorithms and SQL" -> SQL; "async Python" -> asyncio topilmaydi.
 - Tezlik: `extract_skills` ~19 ms (4 KB matn). Eng sekin rezyume ~0.5–1.2 s — asosan PDF o'qish.
 
+### 2026-12-24 (2) — foydalanuvchi javobidan keyin
+- "async Python" -> `asyncio` (Python ham alohida sanaladi).
+- GitHub va Excel ko'nikmalar bo'limi bo'lsa faqat shu bo'limda sanaladi (havola yorlig'i / "Excel'ga eksport" ko'nikma emas).
+- Golden: skills precision **98%**, recall **100%**, 106 test o'tdi.
+- Qolgan xato: bitta golden JSON'da "async Python" `asyncio` deb belgilanmagan (golden noaniqligi, JSON o'zgartirilmadi).
+
+## Kelishilgan qarorlar
+- asyncio / BackgroundTasks kerak emas: tahlil CPU ishi, < 300 ms, sinxron. FastAPI sinxron endpoint'ni o'zi thread pool'da yurgizadi.
+- Rezyume avtomatik o'zgartirilmaydi (MVP'dan tashqari). Buning o'rniga tavsiya: PDF'da faqat "GitHub"/"LinkedIn" yorlig'i bo'lib, to'liq URL matnda yo'q bo'lsa -> "havolani to'liq yozing (github.com/...), ATS yashirin havolani o'qimasligi mumkin".
+- Buning uchun pdf.py PDF ichidagi havola annotatsiyalarini (URI) ham o'qishi kerak: yorliq ortida havola bor-yo'qligini bilish uchun.
+
 ## Keyingi qadam
-Vakansiya matnini tahlil qilish (`vacancy.py`): vakansiyadan ko'nikmalarni ajratish va ularni majburiy / qo'shimcha ("afzallik", "nice to have", "plus") deb bo'lish.
+1) pdf.py: havola annotatsiyalarini o'qish (kichik qism). 2) Vakansiya matnini tahlil qilish (`vacancy.py`): vakansiyadan ko'nikmalarni ajratish va ularni majburiy / qo'shimcha ("afzallik", "nice to have", "plus") deb bo'lish.
 
 ## Savollar
-- Golden'da "async Python" bir rezyumeda `asyncio` deb belgilangan, boshqasida yo'q. Qaysi biri to'g'ri? Hozircha `asyncio` faqat aynan yozilganda topiladi.
-- "GitHub" faqat havola/yorliq bo'lib kelsa (ko'nikmalar ro'yxatida emas), ko'nikma hisoblanmaydimi? Hozircha hisoblanadi.
+(hozircha yo'q)
