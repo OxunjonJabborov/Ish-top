@@ -30,7 +30,8 @@
 - Buning uchun pdf.py PDF ichidagi havola annotatsiyalarini (URI) ham o'qishi kerak: yorliq ortida havola bor-yo'qligini bilish uchun.
 
 ## Keyingi qadam
-1) pdf.py: havola annotatsiyalarini o'qish (kichik qism). 2) Vakansiya matnini tahlil qilish (`vacancy.py`): vakansiyadan ko'nikmalarni ajratish va ularni majburiy / qo'shimcha ("afzallik", "nice to have", "plus") deb bo'lish.
+README'dagi "Yo'l xaritasi" bo'yicha: **5. PDF'dagi yashirin havolalar** (pdf.py annotatsiyalardan URI o'qiydi). Keyin 6. vakansiya tahlili.
+2026-12-24: loyiha HR yo'nalishiga o'tkazildi (asosiy mijoz HR, ko'p rezyume + saralash + CSV MVP'ga kirdi).
 
 ## Savollar
 (hozircha yo'q)
