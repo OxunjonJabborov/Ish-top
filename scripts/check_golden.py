@@ -1,11 +1,12 @@
-"""Kontakt va bo'limlarni topish sifatini golden dataset'da tekshiradi.
+"""Kontakt, bo'lim va ko'nikmalarni topish sifatini golden dataset'da tekshiradi.
 
 Ishga tushirish (loyiha ildizidan):
     python scripts/check_golden.py
 
 Har bir rezyume va maydon uchun kod natijasini qo'lda belgilangan
 "to'g'ri javob" bilan solishtiradi. Kontaktlar uchun aniqlik (accuracy),
-bo'limlar uchun precision va recall chiqaradi.
+bo'limlar va ko'nikmalar uchun precision va recall chiqaradi.
+Ko'nikmalar hali chiqish kodiga ta'sir qilmaydi (faqat o'lchanadi).
 """
 
 import json
@@ -19,6 +20,7 @@ sys.path.insert(0, str(ILDIZ / "src"))
 from rezyume.contacts import extract_contacts  # noqa: E402
 from rezyume.pdf import extract_text  # noqa: E402
 from rezyume.sections import split_sections  # noqa: E402
+from rezyume.skills import extract_skills  # noqa: E402
 
 GOLDEN = ILDIZ / "data" / "golden"
 MAYDONLAR = ["email", "phone", "linkedin", "github", "telegram", "location"]
@@ -33,6 +35,7 @@ def main() -> int:
 
     togri = {m: 0 for m in MAYDONLAR}
     tp = fp = fn = 0  # bo'limlar: to'g'ri, ortiqcha, tushib qolgan
+    ktp = kfp = kfn = 0  # ko'nikmalar uchun xuddi shunday
     vaqtlar = []
 
     for fayl in jsonlar:
@@ -41,6 +44,7 @@ def main() -> int:
         matn = extract_text(GOLDEN / javob["fayl"])
         natija = extract_contacts(matn)
         bolimlar = split_sections(matn).keys() & BOLIMLAR
+        konikmalar = set(extract_skills(matn))
         vaqtlar.append((time.perf_counter() - boshlanish) * 1000)
 
         print(f"\n{javob['fayl']}  [{javob.get('holat', '?')}]")
@@ -63,6 +67,16 @@ def main() -> int:
         else:
             print("  ✅ sections")
 
+        kutilgan = set(javob.get("skills", []))
+        ortiqcha, tushgan = konikmalar - kutilgan, kutilgan - konikmalar
+        ktp += len(konikmalar & kutilgan)
+        kfp += len(ortiqcha)
+        kfn += len(tushgan)
+        if ortiqcha or tushgan:
+            print(f"  ❌ skills: ortiqcha={sorted(ortiqcha)}, tushgan={sorted(tushgan)}")
+        else:
+            print("  ✅ skills")
+
     jami = len(jsonlar)
     print(f"\n=== Natija ({jami} ta rezyume) ===")
     for maydon in MAYDONLAR:
@@ -70,6 +84,9 @@ def main() -> int:
     precision = tp / (tp + fp) if tp + fp else 0
     recall = tp / (tp + fn) if tp + fn else 0
     print(f"  sections  precision {precision:.0%}, recall {recall:.0%}")
+    kp = ktp / (ktp + kfp) if ktp + kfp else 0
+    kr = ktp / (ktp + kfn) if ktp + kfn else 0
+    print(f"  skills    precision {kp:.0%} (maqsad ≥95%), recall {kr:.0%} (maqsad ≥90%)")
     print(f"  eng sekin: {max(vaqtlar):.0f} ms (PDF o'qish + tahlil)")
 
     hammasi_togri = all(togri[m] == jami for m in MAYDONLAR) and not (fp or fn)
