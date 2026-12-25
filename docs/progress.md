@@ -3,8 +3,8 @@
 ## Tayyor
 - `normalize.py` — yangi alifbo va apostroflarni yagona shaklga keltirish
 - `kirill.py` — kirill -> lotin
-- `pdf.py` — `extract_text`, `(cid:N)` tozalash
-- `contacts.py` — `extract_contacts` (golden: 5/5 hamma maydonda)
+- `pdf.py` — `read_pdf` (matn + havolalar), `extract_text`, `(cid:N)` tozalash
+- `contacts.py` — `extract_contacts` (golden: 5/5 hamma maydonda), `hidden_contacts` (faqat havola ortidagi kontaktlar)
 - `sections.py` — `split_sections` (golden: precision 100%, recall 100%)
 - `skills.py` — `extract_skills`: lug'at + sinonimlar (DRF -> Django REST Framework), o'zbekcha qo'shimchalar (Python'da, Djangoni), kirill, havolalarni chiqarib tashlash
 
@@ -24,13 +24,19 @@
 - Golden: skills precision **98%**, recall **100%**, 106 test o'tdi.
 - Qolgan xato: bitta golden JSON'da "async Python" `asyncio` deb belgilanmagan (golden noaniqligi, JSON o'zgartirilmadi).
 
+### 2026-12-25 — yashirin havolalar
+- `read_pdf` PDF'ni bir marta ochib matn va havolalarni (http/https/mailto/tel) qaytaradi; `extract_text` o'zgarmagan holda ishlaydi.
+- `hidden_contacts(kontaktlar, havolalar)`: matnda yo'q, faqat yorliq ortida turgan email/telefon/LinkedIn/GitHub/Telegram. `github.com/ism/loyiha` profil deb olinmaydi (boshqa odamniki bo'lishi mumkin).
+- Jami 121 test o'tdi. Golden o'zgarmadi: kontakt va bo'limlar 100%, skills precision 98%, recall 100%. 5 ta golden rezyumening hech birida yashirin kontakt topilmadi, ya'ni bu qism faqat to'qima PDF'larda sinalgan.
+- Eng sekin rezyume: 392 ms (o'zgarishdan oldin 360 ms, bittadan o'lchov).
+
 ## Kelishilgan qarorlar
 - asyncio / BackgroundTasks kerak emas: tahlil CPU ishi, < 300 ms, sinxron. FastAPI sinxron endpoint'ni o'zi thread pool'da yurgizadi.
 - Rezyume avtomatik o'zgartirilmaydi (MVP'dan tashqari). Buning o'rniga tavsiya: PDF'da faqat "GitHub"/"LinkedIn" yorlig'i bo'lib, to'liq URL matnda yo'q bo'lsa -> "havolani to'liq yozing (github.com/...), ATS yashirin havolani o'qimasligi mumkin".
 - Buning uchun pdf.py PDF ichidagi havola annotatsiyalarini (URI) ham o'qishi kerak: yorliq ortida havola bor-yo'qligini bilish uchun.
 
 ## Keyingi qadam
-README'dagi "Yo'l xaritasi" bo'yicha: **5. PDF'dagi yashirin havolalar** (pdf.py annotatsiyalardan URI o'qiydi). Keyin 6. vakansiya tahlili.
+README'dagi "Yo'l xaritasi" bo'yicha: **6. Vakansiya tahlili** (majburiy va qo'shimcha talablar, `extract_skills` asosida). Keyin 7. ball (0–100). Yashirin havola haqidagi tavsiya matni 8-qadamda `hidden_contacts` natijasidan yoziladi.
 2026-12-24: loyiha HR yo'nalishiga o'tkazildi (asosiy mijoz HR, ko'p rezyume + saralash + CSV MVP'ga kirdi).
 
 ## Savollar

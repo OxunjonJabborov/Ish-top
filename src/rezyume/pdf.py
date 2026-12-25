@@ -1,4 +1,4 @@
-"""PDF rezyumedan matn olish.
+"""PDF rezyumedan matn va yashirin havolalarni olish.
 
 MVP chegarasi (README): faqat matnli PDF, 5 MB gacha.
 Skanerlangan (rasm ko'rinishidagi) PDF qo'llab-quvvatlanmaydi.
@@ -6,6 +6,7 @@ Skanerlangan (rasm ko'rinishidagi) PDF qo'llab-quvvatlanmaydi.
 
 import io
 import re
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import pdfplumber
@@ -13,6 +14,18 @@ from pdfplumber.utils.exceptions import PdfminerException
 
 MAKS_HAJM = 5 * 1024 * 1024  # 5 MB
 MIN_BELGILAR = 20  # bundan kam matn bo'lsa, PDF skanerlangan deb hisoblaymiz
+
+# "javascript:...", "file:..." kabi havolalar kerak emas
+_SXEMA = re.compile(r"([a-z][a-z0-9+.\-]*):(?!\d)", re.IGNORECASE)
+RUXSAT_SXEMALAR = {"http", "https", "mailto", "tel"}
+
+
+@dataclass(frozen=True)
+class PDFMazmun:
+    """PDF'dan olingan matn va undagi havolalar (URI, tartib bilan)."""
+
+    matn: str
+    havolalar: list[str] = field(default_factory=list)
 
 
 class PDFXatosi(Exception):
@@ -50,8 +63,19 @@ def _cid_tozala(matn: str) -> str:
     return re.sub(r"\(cid:\d+\)", "", matn)
 
 
-def extract_text(manba: str | Path | bytes) -> str:
-    """PDF'dan matnni sahifama-sahifa oladi.
+def _havolalarni_ol(sahifa) -> list[str]:
+    """Sahifadagi havola annotatsiyalarining URI'lari, yuqoridan pastga."""
+    havolalar = []
+    for h in sorted(sahifa.hyperlinks, key=lambda h: (h["top"], h["x0"])):
+        uri = (h.get("uri") or "").strip()
+        sxema = _SXEMA.match(uri)
+        if uri and (not sxema or sxema.group(1).lower() in RUXSAT_SXEMALAR):
+            havolalar.append(uri)
+    return havolalar
+
+
+def read_pdf(manba: str | Path | bytes) -> PDFMazmun:
+    """PDF'dan matn va havolalarni bir ochishda oladi.
 
     manba: fayl yo'li yoki baytlar (API orqali yuklangan fayl uchun).
     Sahifalar orasiga bo'sh qator qo'yiladi.
@@ -66,8 +90,10 @@ def extract_text(manba: str | Path | bytes) -> str:
 
     # 2. PDF'ni ochib, har bir sahifadan matn olamiz.
     try:
-        with pdfplumber.open(io.BytesIO(data)) as pdf:
+        # Buzuq kodlangan havola butun rezyumeni o'qishga xalaqit bermasin.
+        with pdfplumber.open(io.BytesIO(data), raise_unicode_errors=False) as pdf:
             sahifalar = [sahifa.extract_text() or "" for sahifa in pdf.pages]
+            havolalar = [h for sahifa in pdf.pages for h in _havolalarni_ol(sahifa)]
     except PdfminerException as xato:
         raise PDFOqilmadi("Fayl PDF emas yoki buzilgan.") from xato
 
@@ -81,4 +107,9 @@ def extract_text(manba: str | Path | bytes) -> str:
             "Iltimos, matnli PDF yuklang."
         )
 
-    return matn
+    return PDFMazmun(matn, list(dict.fromkeys(havolalar)))
+
+
+def extract_text(manba: str | Path | bytes) -> str:
+    """PDF'dan faqat matnni oladi (xatolari read_pdf bilan bir xil)."""
+    return read_pdf(manba).matn
