@@ -1,6 +1,6 @@
 import pytest
 
-from rezyume.contacts import extract_contacts
+from rezyume.contacts import extract_contacts, hidden_contacts
 
 # Testlarda faqat uydirma ma'lumotlar ishlatiladi.
 NAMUNA = """Ali Valiyev
@@ -83,4 +83,35 @@ def test_bosh_matn():
     assert extract_contacts("") == {
         "email": [], "phone": [], "linkedin": None,
         "github": None, "telegram": None, "location": None,
+    }
+
+
+# --- Yashirin havolalar ---
+
+@pytest.mark.parametrize("uri, kutilgan", [
+    ("https://github.com/alivaliyev", {"github": "github.com/alivaliyev"}),
+    ("github.com/alivaliyev/?tab=repositories", {"github": "github.com/alivaliyev"}),
+    ("https://uz.linkedin.com/in/ali-valiyev/", {"linkedin": "linkedin.com/in/ali-valiyev"}),
+    ("https://t.me/ali_valiyev", {"telegram": "@ali_valiyev"}),
+    ("mailto:Ali%40example.com?subject=Ish", {"email": "ali@example.com"}),
+    ("tel:+998%2090%20123-45-67", {"phone": "+998901234567"}),
+    # Kontakt emas:
+    ("https://github.com/boshqa/loyiha", {}),
+    ("https://t.me/kanal_nomi/125", {}),
+    ("https://notgithub.com/ali", {}),
+    ("https://example.com/?u=github.com/ali", {}),
+])
+def test_havoladan_kontakt(uri, kutilgan):
+    assert hidden_contacts(extract_contacts("GitHub"), [uri]) == kutilgan
+
+
+def test_matnda_bor_kontakt_yashirin_emas():
+    havolalar = ["https://github.com/alivaliyev", "mailto:ali.valiyev@example.com"]
+    assert hidden_contacts(extract_contacts(NAMUNA), havolalar) == {}
+
+
+def test_bir_nechta_havoladan_birinchisi_olinadi():
+    havolalar = ["https://t.me/ali_valiyev", "https://t.me/boshqa_kanal"]
+    assert hidden_contacts(extract_contacts("Telegram"), havolalar) == {
+        "telegram": "@ali_valiyev"
     }

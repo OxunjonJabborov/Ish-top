@@ -9,6 +9,7 @@ from rezyume.pdf import (
     PDFXatosi,
     _cid_tozala,
     extract_text,
+    read_pdf,
 )
 
 
@@ -67,3 +68,36 @@ def test_hamma_xatolar_bitta_sinfdan():
     assert issubclass(FaylJudaKatta, PDFXatosi)
     assert issubclass(PDFOqilmadi, PDFXatosi)
     assert issubclass(MatnTopilmadi, PDFXatosi)
+
+
+def havolali_pdf(*juftlar: tuple[str, str]) -> bytes:
+    """Har qatorda bitta (yorliq, havola) bo'lgan PDF yasaydi."""
+    pdf = FPDF()
+    pdf.set_font("Helvetica", size=12)
+    pdf.add_page()
+    for yorliq, havola in juftlar:
+        pdf.cell(0, 10, yorliq, link=havola, new_x="LMARGIN", new_y="NEXT")
+    return bytes(pdf.output())
+
+
+def test_yashirin_havolalar_tartib_bilan_takrorsiz():
+    mazmun = read_pdf(havolali_pdf(
+        ("GitHub profilim", "https://github.com/alivaliyev"),
+        ("Email manzilim", "mailto:ali@example.com"),
+        ("GitHub yana", "https://github.com/alivaliyev"),
+    ))
+    assert mazmun.havolalar == ["https://github.com/alivaliyev", "mailto:ali@example.com"]
+    assert "GitHub profilim" in mazmun.matn
+    assert "github.com" not in mazmun.matn
+
+
+def test_xavfli_sxemalar_tashlab_yuboriladi():
+    mazmun = read_pdf(havolali_pdf(
+        ("Skript havolasi bor", "javascript:alert(1)"),
+        ("Fayl havolasi bor", "file:///C:/sir.txt"),
+    ))
+    assert mazmun.havolalar == []
+
+
+def test_havolasiz_pdf():
+    assert read_pdf(pdf_yarat("Havolasi yo'q oddiy rezyume")).havolalar == []

@@ -17,8 +17,8 @@ from pathlib import Path
 ILDIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ILDIZ / "src"))
 
-from rezyume.contacts import extract_contacts  # noqa: E402
-from rezyume.pdf import extract_text  # noqa: E402
+from rezyume.contacts import extract_contacts, hidden_contacts  # noqa: E402
+from rezyume.pdf import read_pdf  # noqa: E402
 from rezyume.sections import split_sections  # noqa: E402
 from rezyume.skills import extract_skills  # noqa: E402
 
@@ -41,8 +41,10 @@ def main() -> int:
     for fayl in jsonlar:
         javob = json.loads(fayl.read_text(encoding="utf-8"))
         boshlanish = time.perf_counter()
-        matn = extract_text(GOLDEN / javob["fayl"])
+        pdf = read_pdf(GOLDEN / javob["fayl"])
+        matn = pdf.matn
         natija = extract_contacts(matn)
+        yashirin = hidden_contacts(natija, pdf.havolalar)
         bolimlar = split_sections(matn).keys() & BOLIMLAR
         konikmalar = set(extract_skills(matn))
         vaqtlar.append((time.perf_counter() - boshlanish) * 1000)
@@ -56,6 +58,9 @@ def main() -> int:
                 print(f"  ✅ {maydon}")
             else:
                 print(f"  ❌ {maydon}: kutilgan={kutilgan!r}, topilgan={topilgan!r}")
+
+        if yashirin:  # golden'da belgilanmagan, faqat ma'lumot uchun
+            print(f"  ℹ️ faqat havola ortida: {sorted(yashirin)}")
 
         kutilgan = set(javob["sections"])
         ortiqcha, tushgan = bolimlar - kutilgan, kutilgan - bolimlar

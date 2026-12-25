@@ -5,6 +5,7 @@ Natija golden dataset'dagi "contacts" bilan bir xil formatda qaytadi.
 """
 
 import re
+from urllib.parse import unquote
 
 from rezyume.kirill import cyrillic_to_latin
 from rezyume.normalize import normalize_letters
@@ -31,6 +32,16 @@ GITHUB = re.compile(r"github\.com/([A-Za-z0-9-]+)", re.IGNORECASE)
 TELEGRAM = re.compile(
     r"(?:t\.me/|\b(?:telegram|tg)\s*[:\-]?\s*@)([A-Za-z0-9_]{5,32})",
     re.IGNORECASE,
+)
+
+# --- PDF ichidagi yashirin havolalar (yorliq ortidagi URL) ---------------
+_HOST = r"^(?:https?://)?(?:[a-z0-9-]+\.)?"
+_OXIRI = r"/?(?:[?#].*)?$"
+YASHIRIN_LINKEDIN = re.compile(_HOST + r"linkedin\.com/in/([A-Za-z0-9_%-]+)", re.IGNORECASE)
+# Faqat profil: github.com/ism/loyiha boshqa odamning loyihasi bo'lishi mumkin
+YASHIRIN_GITHUB = re.compile(_HOST + r"github\.com/([A-Za-z0-9-]+)" + _OXIRI, re.IGNORECASE)
+YASHIRIN_TELEGRAM = re.compile(
+    r"^(?:https?://)?(?:t|telegram)\.me/([A-Za-z0-9_]{5,32})" + _OXIRI, re.IGNORECASE
 )
 
 # --- Manzil -------------------------------------------------------------
@@ -99,3 +110,35 @@ def extract_contacts(matn: str) -> dict:
         "telegram": f"@{telegram}" if telegram else None,
         "location": _manzil(matn),
     }
+
+
+def _havoladan_kontakt(uri: str) -> tuple[str, str] | None:
+    """'https://github.com/ali' -> ('github', 'github.com/ali')."""
+    if uri.lower().startswith("mailto:"):
+        email = EMAIL.search(unquote(uri[len("mailto:"):]))
+        return ("email", email.group(0).lower()) if email else None
+    if uri.lower().startswith("tel:"):
+        telefon = _telefonni_normallashtir(unquote(uri))
+        return ("phone", telefon) if telefon else None
+    if nom := _birinchisi(YASHIRIN_LINKEDIN, uri):
+        return "linkedin", f"linkedin.com/in/{nom}"
+    if nom := _birinchisi(YASHIRIN_GITHUB, uri):
+        return "github", f"github.com/{nom}"
+    if nom := _birinchisi(YASHIRIN_TELEGRAM, uri):
+        return "telegram", f"@{nom}"
+    return None
+
+
+def hidden_contacts(kontaktlar: dict, havolalar: list[str]) -> dict[str, str]:
+    """Matnda yo'q, faqat PDF havolasi ortida turgan kontaktlarni topadi.
+
+    kontaktlar: extract_contacts natijasi; havolalar: read_pdf(...).havolalar.
+    Natija masalan {"github": "github.com/ali"}: rezyumeda faqat "GitHub"
+    yorlig'i ko'rinadi, shuning uchun havolani to'liq yozish tavsiya qilinadi.
+    """
+    yashirin: dict[str, str] = {}
+    for uri in havolalar:
+        topildi = _havoladan_kontakt(uri)
+        if topildi and not kontaktlar.get(topildi[0]):
+            yashirin.setdefault(*topildi)
+    return yashirin
