@@ -91,7 +91,7 @@ Tizim qo'lda belgilangan test to'plamida (golden dataset: 20+ rezyume, 10+ vakan
 3. ✅ Kontaktlar va bo'limlarni topish
 4. ✅ Ko'nikmalarni topish (lug'at, sinonimlar, o'zbekcha qo'shimchalar)
 5. ✅ PDF'dagi yashirin havolalarni o'qish (yorliq ortidagi URL)
-6. Vakansiya tahlili: majburiy va qo'shimcha talablar
+6. ✅ Vakansiya tahlili: majburiy va qo'shimcha talablar
 7. Ball (0–100) va uning tarkibiy qismlari
 8. O'zbekcha tushuntirish va tavsiyalar
 9. PDF o'qishni tezlashtirish (< 300 ms)
@@ -104,4 +104,4 @@ Tizim qo'lda belgilangan test to'plamida (golden dataset: 20+ rezyume, 10+ vakan
 
 ## Holat
 
-🚧 Loyiha ishlab chiqilmoqda. Joriy qadam: **6. Vakansiya tahlili**.
+🚧 Loyiha ishlab chiqilmoqda. Joriy qadam: **7. Ball (0–100) va uning tarkibiy qismlari**.
