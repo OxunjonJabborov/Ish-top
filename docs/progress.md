@@ -8,6 +8,7 @@
 - `sections.py` — `split_sections` (golden: precision 100%, recall 100%)
 - `skills.py` — `extract_skills`: lug'at + sinonimlar (DRF -> Django REST Framework), o'zbekcha qo'shimchalar (Python'da, Djangoni), kirill, havolalarni chiqarib tashlash
 - `vacancy.py` — `analyze_vacancy`: vakansiyadagi majburiy va qo'shimcha ko'nikmalar
+- `scoring.py` — `score_resume`: 0–100 ball, daraja va tarkibiy qismlar (topilgan / yetishmagan)
 
 ## Kundalik
 
@@ -38,14 +39,22 @@
 - Ma'lum cheklovlar: "PostgreSQL yoki MySQL" ikkalasi ham majburiy bo'lib chiqadi (muqobil deb tushunilmaydi); "Python, Django, Docker is a plus" gapida belgi uchalasiga ham tegadi; tajriba yili hali o'qilmaydi.
 - Eng sekin rezyume: 859 ms (oldingi o'lchov 392 ms; rezyume tahlili kodi o'zgarmagan, bittadan o'lchov).
 
+### 2026-12-28 — ball (0–100)
+- `src/rezyume/scoring.py`: `score_resume(matn, vakansiya)` -> `Baho(ball, daraja, qismlar)`. Vaznlar: majburiy 70, qo'shimcha 15, bo'limlar 10, kontaktlar (email, telefon) 5. Hamma majburiysi bor nomzod doim 70+, birortasi ham yo'q nomzod 30 dan oshmaydi. Qo'shimcha so'ralmagan bo'lsa, vazni majburiyga o'tadi. Vakansiyada ko'nikma topilmasa `KonikmaYoq` xatosi.
+- `tests/test_scoring.py`: 17 ta test. Jami 159 test o'tdi.
+- Golden o'zgarmadi: kontakt va bo'limlar 100%, skills precision 98%, recall 100%. Eng sekin rezyume 492 ms (maqsad < 300 ms hali bajarilmagan).
+- Ball sifati golden'da **o'lchanmagan** (vakansiya va kutilgan ball yo'q). Vaznlar mulohaza bilan tanlangan. 5 ta rezyume 2 ta to'qima vakansiyada qo'lda ko'rildi: Python vakansiyasida 57–100, Java vakansiyasida 13–30.
+- Ma'lum cheklovlar: lug'atda yo'q ko'nikma (masalan, Kafka) vakansiyadan jimgina tushib qoladi va ball asossiz yuqori chiqishi mumkin; "X yoki Y" ikkalasini ham talab qiladi; bog'liq ko'nikmalar hisobga olinmaydi (PostgreSQL bor, lekin "SQL" yozilmagan bo'lsa, SQL yetishmagan sanaladi).
+
 ## Kelishilgan qarorlar
 - asyncio / BackgroundTasks kerak emas: tahlil CPU ishi, < 300 ms, sinxron. FastAPI sinxron endpoint'ni o'zi thread pool'da yurgizadi.
 - Rezyume avtomatik o'zgartirilmaydi (MVP'dan tashqari). Buning o'rniga tavsiya: PDF'da faqat "GitHub"/"LinkedIn" yorlig'i bo'lib, to'liq URL matnda yo'q bo'lsa -> "havolani to'liq yozing (github.com/...), ATS yashirin havolani o'qimasligi mumkin".
 - Buning uchun pdf.py PDF ichidagi havola annotatsiyalarini (URI) ham o'qishi kerak: yorliq ortida havola bor-yo'qligini bilish uchun.
 
 ## Keyingi qadam
-README'dagi "Yo'l xaritasi" bo'yicha: **7. Ball (0–100)**: `analyze_vacancy` va `extract_skills` natijasini solishtirish, tarkibiy qismlari bilan. Undan oldin yoki birga: "X yoki Y" muqobil talablarini hisobga olish. Yashirin havola haqidagi tavsiya matni 8-qadamda `hidden_contacts` natijasidan yoziladi.
+Avval ballni buzadigan kamchiliklar: lug'atni kengaytirish (Kafka va boshqa ko'p uchraydigan ko'nikmalar) va "X yoki Y" muqobil talablari. Keyin README'dagi "Yo'l xaritasi" bo'yicha **8. O'zbekcha tushuntirish va tavsiyalar**: `Baho.qismlar[...].yetishmagan` va `hidden_contacts` natijasidan yoziladi; sana formati, so'zlar soni va o'lchanadigan natijalar tekshiruvi ham shu yerda.
 2026-12-24: loyiha HR yo'nalishiga o'tkazildi (asosiy mijoz HR, ko'p rezyume + saralash + CSV MVP'ga kirdi).
 
 ## Savollar
 - Golden uchun haqiqiy vakansiya matnlari kerak (maqsad 10+): har biriga majburiy va qo'shimcha ko'nikmalar qo'lda belgilansin. Shunda vakansiya tahlili va ball sifatini o'lchash mumkin.
+- Ball vaznlari (majburiy 70 / qo'shimcha 15 / bo'limlar 10 / kontaktlar 5) HR nuqtai nazaridan to'g'rimi?
