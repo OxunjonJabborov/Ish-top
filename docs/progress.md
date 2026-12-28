@@ -46,6 +46,13 @@
 - Ball sifati golden'da **o'lchanmagan** (vakansiya va kutilgan ball yo'q). Vaznlar mulohaza bilan tanlangan. 5 ta rezyume 2 ta to'qima vakansiyada qo'lda ko'rildi: Python vakansiyasida 57–100, Java vakansiyasida 13–30.
 - Ma'lum cheklovlar: lug'atda yo'q ko'nikma (masalan, Kafka) vakansiyadan jimgina tushib qoladi va ball asossiz yuqori chiqishi mumkin; "X yoki Y" ikkalasini ham talab qiladi; bog'liq ko'nikmalar hisobga olinmaydi (PostgreSQL bor, lekin "SQL" yozilmagan bo'lsa, SQL yetishmagan sanaladi).
 
+### 2026-12-28 (2) — Telegram va lug'at
+- Golden yangilandi: 6 ta rezyume, hammasi tekshirilgan (muallifning eski rezyumesi o'rniga inglizcha va o'zbekcha yangisi).
+- `contacts.py`: yorliqsiz `@nom` (faqat ikonka yonida yozilgan) ham Telegram deb olinadi. Faqat dastlabki 8 qatordan, "Instagram:" kabi boshqa tarmoq yorlig'i bo'lsa olinmaydi, `t.me/` va "Telegram:" ustun turadi.
+- `skills.py`: lug'atga 25 ga yaqin ko'nikma qo'shildi (Postman, Windows, Kafka, RabbitMQ, Node.js, Angular, .NET, Azure, Terraform va boshqalar).
+- 14 ta yangi test, jami 173 test o'tdi. Golden: Telegram 4/6 -> **6/6**, skills recall 97% -> **100%**, precision 98%. Kontakt va bo'limlar 100%.
+- Lug'atda yo'q ko'nikma vakansiyadan hali ham jimgina tushib qoladi, faqat bunday holat kamaydi.
+
 ## Kelishilgan qarorlar
 - Keyinroq (3-versiya, MVP'dan keyin): oddiy foydalanuvchilar uchun FlowCV kabi CV tayyorlash funksiyalari qo'shiladi (2026-12-28).
 - Ball vaznlari 70/15/10/5 tasdiqlandi (2026-12-28). Haqiqiy vakansiyalar yig'ilgach, HR bahosi bilan solishtirib qayta ko'riladi.
@@ -54,7 +61,7 @@
 - Buning uchun pdf.py PDF ichidagi havola annotatsiyalarini (URI) ham o'qishi kerak: yorliq ortida havola bor-yo'qligini bilish uchun.
 
 ## Keyingi qadam
-Avval ballni buzadigan kamchiliklar: lug'atni kengaytirish (Kafka va boshqa ko'p uchraydigan ko'nikmalar) va "X yoki Y" muqobil talablari. Keyin README'dagi "Yo'l xaritasi" bo'yicha **8. O'zbekcha tushuntirish va tavsiyalar**: `Baho.qismlar[...].yetishmagan` va `hidden_contacts` natijasidan yoziladi; sana formati, so'zlar soni va o'lchanadigan natijalar tekshiruvi ham shu yerda.
+Avval ballni buzadigan kamchilik: vakansiyadagi "X yoki Y" muqobil talablari. Keyin README'dagi "Yo'l xaritasi" bo'yicha **8. O'zbekcha tushuntirish va tavsiyalar**: `Baho.qismlar[...].yetishmagan` va `hidden_contacts` natijasidan yoziladi; sana formati, so'zlar soni va o'lchanadigan natijalar tekshiruvi ham shu yerda.
 2026-12-24: loyiha HR yo'nalishiga o'tkazildi (asosiy mijoz HR, ko'p rezyume + saralash + CSV MVP'ga kirdi).
 
 ## Savollar

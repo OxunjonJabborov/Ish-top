@@ -34,6 +34,8 @@ LUGAT = {
     "C#": ["c#"],
     "Go": ["golang"],
     "PHP": ["php"],
+    "Rust": ["Rust"],
+    "Dart": ["Dart"],
     "SQL": ["sql"],
     "HTML": ["html", "html5"],
     "CSS": ["css", "css3"],
@@ -54,8 +56,20 @@ LUGAT = {
     "Pytest": ["pytest"],
     "Unit Testing": ["unit testing", "unit tests", "unit test"],
     "Sphinx": ["sphinx"],
+    "Selenium": ["selenium"],
+    "Node.js": ["node.js", "nodejs"],
+    "NestJS": ["nestjs", "nest.js"],
+    "Laravel": ["laravel"],
+    "Spring Boot": ["spring boot"],
+    "ASP.NET": ["asp.net"],
+    ".NET": [".net"],
     # Frontend va mobil
     "React": ["react", "react.js", "reactjs"],
+    "React Native": ["react native"],
+    "Next.js": ["next.js", "nextjs"],
+    "Angular": ["angular"],
+    "Tailwind CSS": ["tailwind css", "tailwind"],
+    "Flutter": ["flutter"],
     "Vue.js": ["vue.js", "vuejs", "vue"],
     "Pinia": ["pinia"],
     "Bootstrap": ["bootstrap"],
@@ -67,11 +81,20 @@ LUGAT = {
     "SQLite": ["sqlite"],
     "MongoDB": ["mongodb"],
     "Redis": ["redis"],
+    "Microsoft SQL Server": ["microsoft sql server", "ms sql server", "sql server", "mssql"],
+    "ClickHouse": ["clickhouse"],
+    "Elasticsearch": ["elasticsearch", "elastic search"],
+    # Xabar navbatlari
+    "Kafka": ["apache kafka", "kafka"],
+    "RabbitMQ": ["rabbitmq", "rabbit mq"],
     # API va protokollar
     "REST API": ["rest api", "rest apis", "restful api", "restful apis", "restful"],
     "GraphQL": ["graphql"],
     "WebSocket": ["websocket", "websockets", "web socket", "web sockets"],
     "JWT": ["jwt"],
+    "gRPC": ["grpc"],
+    "Postman": ["postman"],
+    "Swagger": ["swagger"],
     "DNS": ["DNS"],
     "TLS": ["TLS", "SSL/TLS"],
     "SSH": ["SSH"],
@@ -85,10 +108,16 @@ LUGAT = {
     "Nginx": ["nginx"],
     "Linux": ["linux"],
     "Unix": ["unix"],
+    "Windows": ["Windows"],
     "systemd": ["systemd"],
     "AWS": ["aws", "amazon web services"],
     "DigitalOcean": ["digitalocean", "digital ocean"],
     "Oracle Cloud": ["oracle cloud"],
+    "Google Cloud": ["google cloud platform", "google cloud", "gcp"],
+    "Azure": ["microsoft azure", "azure"],
+    "Terraform": ["terraform"],
+    "Ansible": ["ansible"],
+    "Prometheus": ["prometheus"],
     "Grafana": ["grafana"],
     # Versiya nazorati va jamoaviy ish
     "Git": ["git"],
@@ -117,7 +146,10 @@ LUGAT = {
 
 # Faqat aynan shu ko'rinishda yozilganda topiladigan variantlar:
 # kichik harfda oddiy so'z bo'lib qolishi mumkin ("click", "solid", "c").
-KATTA_HARFLI = {"C", "Click", "SOLID", "OOP", "DNS", "TLS", "SSL/TLS", "SSH", "DSA"}
+KATTA_HARFLI = {
+    "C", "Click", "SOLID", "OOP", "DNS", "TLS", "SSL/TLS", "SSH", "DSA",
+    "Rust", "Dart", "Windows",
+}
 
 # Oddiy variant bilan ifodalab bo'lmaydiganlar (tayyor regex).
 # "async Python" -> asyncio, lekin "Python" ham alohida topilishi kerak.

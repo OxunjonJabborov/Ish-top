@@ -33,6 +33,13 @@ TELEGRAM = re.compile(
     r"(?:t\.me/|\b(?:telegram|tg)\s*[:\-]?\s*@)([A-Za-z0-9_]{5,32})",
     re.IGNORECASE,
 )
+# Yorliqsiz "@nom": rezyumeda Telegram ko'pincha faqat belgi (ikonka) yonida
+# yoziladi. Email va "@ali.valiyev" (Instagram uslubi) olinmaydi.
+TELEGRAM_YORLIQSIZ = re.compile(r"(?<![\w.@/])@([A-Za-z][A-Za-z0-9_]{4,31})(?![\w.@/-]*\w)")
+BOSHQA_TARMOQ = re.compile(
+    r"\b(?:instagram|insta|ig|twitter|x|tiktok|youtube|facebook|threads|discord)\s*[:\-]?\s*$",
+    re.IGNORECASE,
+)
 
 # --- PDF ichidagi yashirin havolalar (yorliq ortidagi URL) ---------------
 _HOST = r"^(?:https?://)?(?:[a-z0-9-]+\.)?"
@@ -57,6 +64,7 @@ MANZIL = re.compile(
     re.IGNORECASE,
 )
 SARLAVHA_QATORLARI = 5  # manzil faqat rezyume boshidan qidiriladi
+TELEGRAM_QATORLARI = 8  # yorliqsiz @nom ham faqat boshidan qidiriladi
 
 
 def _takrorsiz(royxat: list[str]) -> list[str]:
@@ -85,6 +93,17 @@ def _manzil(matn: str) -> str | None:
     return topildi.group(0) if topildi else None
 
 
+def _telegram(matn: str) -> str | None:
+    """Avval t.me/ yoki "Telegram:" yorlig'i, bo'lmasa boshidagi yorliqsiz @nom."""
+    if nom := _birinchisi(TELEGRAM, matn):
+        return nom
+    for qator in matn.splitlines()[:TELEGRAM_QATORLARI]:
+        for m in TELEGRAM_YORLIQSIZ.finditer(qator):
+            if not BOSHQA_TARMOQ.search(qator[:m.start()]):
+                return m.group(1)
+    return None
+
+
 def extract_contacts(matn: str) -> dict:
     """Rezyume matnidan kontaktlarni topadi.
 
@@ -100,7 +119,7 @@ def extract_contacts(matn: str) -> dict:
 
     linkedin = _birinchisi(LINKEDIN, matn)
     github = _birinchisi(GITHUB, matn)
-    telegram = _birinchisi(TELEGRAM, matn)
+    telegram = _telegram(matn)
 
     return {
         "email": emails,
