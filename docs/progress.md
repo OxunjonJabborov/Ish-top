@@ -47,6 +47,7 @@
 - Ma'lum cheklovlar: lug'atda yo'q ko'nikma (masalan, Kafka) vakansiyadan jimgina tushib qoladi va ball asossiz yuqori chiqishi mumkin; "X yoki Y" ikkalasini ham talab qiladi; bog'liq ko'nikmalar hisobga olinmaydi (PostgreSQL bor, lekin "SQL" yozilmagan bo'lsa, SQL yetishmagan sanaladi).
 
 ## Kelishilgan qarorlar
+- Ball vaznlari 70/15/10/5 tasdiqlandi (2026-12-28). Haqiqiy vakansiyalar yig'ilgach, HR bahosi bilan solishtirib qayta ko'riladi.
 - asyncio / BackgroundTasks kerak emas: tahlil CPU ishi, < 300 ms, sinxron. FastAPI sinxron endpoint'ni o'zi thread pool'da yurgizadi.
 - Rezyume avtomatik o'zgartirilmaydi (MVP'dan tashqari). Buning o'rniga tavsiya: PDF'da faqat "GitHub"/"LinkedIn" yorlig'i bo'lib, to'liq URL matnda yo'q bo'lsa -> "havolani to'liq yozing (github.com/...), ATS yashirin havolani o'qimasligi mumkin".
 - Buning uchun pdf.py PDF ichidagi havola annotatsiyalarini (URI) ham o'qishi kerak: yorliq ortida havola bor-yo'qligini bilish uchun.
@@ -57,4 +58,3 @@ Avval ballni buzadigan kamchiliklar: lug'atni kengaytirish (Kafka va boshqa ko'p
 
 ## Savollar
 - Golden uchun haqiqiy vakansiya matnlari kerak (maqsad 10+): har biriga majburiy va qo'shimcha ko'nikmalar qo'lda belgilansin. Shunda vakansiya tahlili va ball sifatini o'lchash mumkin.
-- Ball vaznlari (majburiy 70 / qo'shimcha 15 / bo'limlar 10 / kontaktlar 5) HR nuqtai nazaridan to'g'rimi?
