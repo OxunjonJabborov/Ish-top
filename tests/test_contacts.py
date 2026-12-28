@@ -69,6 +69,26 @@ def test_email_telegram_deb_olinmaydi():
     assert extract_contacts("ali_valiyev@gmail.com")["telegram"] is None
 
 
+@pytest.mark.parametrize("matn", [
+    "Ali Valiyev\nToshkent\n@ali_valiyev O'zbek",  # faqat belgi yonida
+    "Ali Valiyev\nInstagram: @boshqa_nom | @ali_valiyev",
+    "Ali Valiyev\n@boshqa_nom\nTelegram: @ali_valiyev",  # yorliqlisi ustun
+])
+def test_telegram_yorliqsiz(matn):
+    assert extract_contacts(matn)["telegram"] == "@ali_valiyev"
+
+
+@pytest.mark.parametrize("matn", [
+    "Instagram: @ali_valiyev",
+    "@ali.valiyev",
+    "@ali",  # juda qisqa
+    "ali@valiyev_uz",
+    "Ali\n" * 10 + "@dataclass bilan ishladim",  # rezyume ichida
+])
+def test_telegram_deb_olinmaydi(matn):
+    assert extract_contacts(matn)["telegram"] is None
+
+
 def test_manzil_kirill_va_yangi_alifbo():
     assert extract_contacts("Тошкент, Ўзбекистон")["location"] == "Toshkent, O'zbekiston"
     assert extract_contacts("Toshkent, Özbekiston")["location"] == "Toshkent, O'zbekiston"

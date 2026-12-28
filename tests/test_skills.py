@@ -79,3 +79,15 @@ Python, Docker"""
 
 def test_bolim_yoq_bolsa_hammasi_sanaladi():
     assert extract_skills("GitHub va Excel") == ["GitHub", "Microsoft Excel"]
+
+
+@pytest.mark.parametrize("matn, kutilgan", [
+    ("Postman, Windows", ["Postman", "Windows"]),
+    ("Apache Kafka va RabbitMQ'da", ["Kafka", "RabbitMQ"]),
+    ("MS SQL Server", ["Microsoft SQL Server"]),
+    ("React Native, Node.js", ["React Native", "Node.js"]),
+    ("ASP.NET va .NET", ["ASP.NET", ".NET"]),
+    ("time windows, rust, dart, example.net", []),
+])
+def test_kengaytirilgan_lugat(matn, kutilgan):
+    assert extract_skills(matn) == kutilgan
