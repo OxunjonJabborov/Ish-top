@@ -100,7 +100,7 @@ Tizim qo'lda belgilangan test to'plamida (golden dataset: 20+ rezyume, 10+ vakan
 12. Bir sahifali web interfeys (HR uchun: vakansiya + ko'p rezyume -> saralangan jadval)
 
 **2-versiya:** HR kabineti, vakansiya va natijalarni saqlash, tariflar.
-**3-versiya:** nomzodlar uchun bepul tekshiruv sahifasi.
+**3-versiya:** nomzodlar uchun bepul tekshiruv sahifasi va CV tayyorlash (FlowCV kabi: bo'limlarni to'ldirish, shablon tanlash, PDF yuklab olish).
 
 ## Holat
 

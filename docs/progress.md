@@ -47,6 +47,7 @@
 - Ma'lum cheklovlar: lug'atda yo'q ko'nikma (masalan, Kafka) vakansiyadan jimgina tushib qoladi va ball asossiz yuqori chiqishi mumkin; "X yoki Y" ikkalasini ham talab qiladi; bog'liq ko'nikmalar hisobga olinmaydi (PostgreSQL bor, lekin "SQL" yozilmagan bo'lsa, SQL yetishmagan sanaladi).
 
 ## Kelishilgan qarorlar
+- Keyinroq (3-versiya, MVP'dan keyin): oddiy foydalanuvchilar uchun FlowCV kabi CV tayyorlash funksiyalari qo'shiladi (2026-12-28).
 - Ball vaznlari 70/15/10/5 tasdiqlandi (2026-12-28). Haqiqiy vakansiyalar yig'ilgach, HR bahosi bilan solishtirib qayta ko'riladi.
 - asyncio / BackgroundTasks kerak emas: tahlil CPU ishi, < 300 ms, sinxron. FastAPI sinxron endpoint'ni o'zi thread pool'da yurgizadi.
 - Rezyume avtomatik o'zgartirilmaydi (MVP'dan tashqari). Buning o'rniga tavsiya: PDF'da faqat "GitHub"/"LinkedIn" yorlig'i bo'lib, to'liq URL matnda yo'q bo'lsa -> "havolani to'liq yozing (github.com/...), ATS yashirin havolani o'qimasligi mumkin".
