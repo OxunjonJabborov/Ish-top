@@ -7,7 +7,7 @@
 - `contacts.py` — `extract_contacts` (golden: 5/5 hamma maydonda), `hidden_contacts` (faqat havola ortidagi kontaktlar)
 - `sections.py` — `split_sections` (golden: precision 100%, recall 100%)
 - `skills.py` — `extract_skills`: lug'at + sinonimlar (DRF -> Django REST Framework), o'zbekcha qo'shimchalar (Python'da, Djangoni), kirill, havolalarni chiqarib tashlash
-- `vacancy.py` — `analyze_vacancy`: vakansiyadagi majburiy va qo'shimcha ko'nikmalar
+- `vacancy.py` — `analyze_vacancy`: vakansiyadagi majburiy va qo'shimcha ko'nikmalar, muqobil talablar ("X yoki Y")
 - `scoring.py` — `score_resume`: 0–100 ball, daraja va tarkibiy qismlar (topilgan / yetishmagan)
 
 ## Kundalik
@@ -53,6 +53,13 @@
 - 14 ta yangi test, jami 173 test o'tdi. Golden: Telegram 4/6 -> **6/6**, skills recall 97% -> **100%**, precision 98%. Kontakt va bo'limlar 100%.
 - Lug'atda yo'q ko'nikma vakansiyadan hali ham jimgina tushib qoladi, faqat bunday holat kamaydi.
 
+### 2026-12-29 — muqobil talablar ("X yoki Y")
+- `vacancy.py`: "PostgreSQL yoki MySQL" endi bitta talab: `("PostgreSQL", "MySQL")`. Tushunadi: yoki, ёки, or, and/or, "A, B, or C", "A, B, C dan biri", "one of: A, B". Biri alohida ham shart bo'lsa, muqobil talab olib tashlanadi.
+- `scoring.py`: muqobildan bittasi bo'lsa talab to'liq bajarilgan; hech biri bo'lmasa bitta kamchilik ("Java yoki Go").
+- `skills.py`: `find_skills` ko'nikmalarning matndagi o'rnini ham qaytaradi.
+- 22 ta yangi test, jami 195 test o'tdi. Golden o'zgarmadi: kontakt va bo'limlar 100%, skills precision 98%, recall 100%. Eng sekin rezyume 365 ms. Muqobil talablar faqat to'qima matnlarda sinalgan.
+- Ma'lum cheklovlar: "Django, Flask yoki FastAPI" (belgisiz) da faqat oxirgi ikkitasi muqobil, Django shart sanaladi ("Python, Django yoki Flask" dan farqlab bo'lmaydi); "Docker/Kubernetes" ikkalasi ham talab; "Python va Django yoki Java va Spring" kabi juftliklar noto'g'ri guruhlanadi.
+
 ## Kelishilgan qarorlar
 - Keyinroq (3-versiya, MVP'dan keyin): oddiy foydalanuvchilar uchun FlowCV kabi CV tayyorlash funksiyalari qo'shiladi (2026-12-28).
 - Ball vaznlari 70/15/10/5 tasdiqlandi (2026-12-28). Haqiqiy vakansiyalar yig'ilgach, HR bahosi bilan solishtirib qayta ko'riladi.
@@ -61,7 +68,7 @@
 - Buning uchun pdf.py PDF ichidagi havola annotatsiyalarini (URI) ham o'qishi kerak: yorliq ortida havola bor-yo'qligini bilish uchun.
 
 ## Keyingi qadam
-Avval ballni buzadigan kamchilik: vakansiyadagi "X yoki Y" muqobil talablari. Keyin README'dagi "Yo'l xaritasi" bo'yicha **8. O'zbekcha tushuntirish va tavsiyalar**: `Baho.qismlar[...].yetishmagan` va `hidden_contacts` natijasidan yoziladi; sana formati, so'zlar soni va o'lchanadigan natijalar tekshiruvi ham shu yerda.
+README'dagi "Yo'l xaritasi" bo'yicha **8. O'zbekcha tushuntirish va tavsiyalar**: `Baho.qismlar[...].yetishmagan` va `hidden_contacts` natijasidan yoziladi; sana formati, so'zlar soni va o'lchanadigan natijalar tekshiruvi ham shu yerda.
 2026-12-24: loyiha HR yo'nalishiga o'tkazildi (asosiy mijoz HR, ko'p rezyume + saralash + CSV MVP'ga kirdi).
 
 ## Savollar
