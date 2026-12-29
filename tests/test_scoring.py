@@ -102,3 +102,16 @@ def test_kirillcha_rezyume_va_vakansiya_matni():
     baho = score_resume("Кўникмалар\nPython ва Django", vakansiya)
     assert baho.qismlar["majburiy"].yetishmagan == []
     assert baho.qismlar["qoshimcha"].yetishmagan == ["Redis"]
+
+
+def test_muqobil_talabdan_bittasi_yetarli():
+    baho = score_resume(REZYUME, Vakansiya(["Python", ("MySQL", "PostgreSQL")], []))
+    assert baho.qismlar["majburiy"].topilgan == ["Python", "PostgreSQL"]
+    assert baho.ball == 100
+
+
+def test_muqobil_talab_bajarilmasa_bitta_kamchilik():
+    baho = score_resume(REZYUME, Vakansiya(["Python", ("Java", "Go")], ["Docker"]))
+    majburiy = baho.qismlar["majburiy"]
+    assert majburiy.yetishmagan == ["Java yoki Go"]
+    assert majburiy.ball == 35

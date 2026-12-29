@@ -190,20 +190,24 @@ _NAQSHLAR = [
 ]
 
 
-def _topish(matn: str) -> list[str]:
-    """Normallashtirilgan matndan ko'nikmalarni birinchi uchragan tartibida topadi."""
+def find_skills(matn: str) -> list[tuple[int, int, str]]:
+    """Normallashtirilgan matndagi ko'nikmalar o'rni: (boshi, oxiri, nom)."""
     band = [False] * len(matn)
-    topilgan: list[tuple[int, str]] = []
+    topilgan: list[tuple[int, int, str]] = []
 
     for naqsh, nom in _NAQSHLAR:
         for m in naqsh.finditer(matn):
             if any(band[m.start():m.end()]):
                 continue
             band[m.start():m.end()] = [True] * (m.end() - m.start())
-            topilgan.append((m.start(), nom))
+            topilgan.append((m.start(), m.end(), nom))
+    return sorted(topilgan)
 
+
+def _topish(matn: str) -> list[str]:
+    """Normallashtirilgan matndan ko'nikmalarni birinchi uchragan tartibida topadi."""
     natija: list[str] = []
-    for _, nom in sorted(topilgan):
+    for _, _, nom in find_skills(matn):
         if nom not in natija:
             natija.append(nom)
     return natija

@@ -11,14 +11,19 @@ Qoidalar:
       ulardagi ko'nikma nomzodga qo'yilgan talab emas.
     - Belgisiz ko'nikma majburiy sanaladi (masalan, "Python dasturchi kerak").
     - Ko'nikma ikkala ro'yxatga ham tushsa, majburiyda qoladi.
+    - "PostgreSQL yoki MySQL" bitta talab: ("PostgreSQL", "MySQL"). Nomzodda
+      bittasi bo'lsa yetarli. "A, B yoki C" da faqat B va C muqobil sanaladi
+      ("Python, Django yoki Flask" da Python baribir shart); butun ro'yxat
+      muqobil bo'lishi uchun "A, B, or C", "biri", "one of" kabi belgi kerak.
 """
 
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 
 from rezyume.kirill import cyrillic_to_latin
 from rezyume.normalize import normalize_letters
-from rezyume.skills import extract_skills
+from rezyume.skills import extract_skills, find_skills
 
 MAJBURIY, QOSHIMCHA, KERAKMAS = "majburiy", "qoshimcha", "kerakmas"
 
@@ -83,12 +88,36 @@ _ROYXAT_BELGISI = re.compile(r"^\s*(?:[-–—•*▪●◦+]|\d+[.)])\s+")
 _QAVS = re.compile(r"\(([^()]*)\)")
 
 
+# Ikki ko'nikma orasidagi matn: "Django'da yoki Flask", "Java tili yoki Python",
+# "Django (yoki Flask)", "React and/or Vue". Orada boshqa tinish belgisi bo'lmasin.
+_YOKI_SOZI = r"(?:va\s*/\s*yoki|and\s*/\s*or|yoki|yohud|or)"
+_YOKI = re.compile(
+    rf"'?\w*(?:\s+[\w']+){{0,2}}\s*(?P<vergul>,)?\s*\(?\b{_YOKI_SOZI}\s+(?:[\w']+\s+)?",
+    re.IGNORECASE,
+)
+_VERGUL = re.compile(r"'?\w*\s*,\s*")
+
+# Butun ro'yxat muqobil ekanini bildiradi. Belgi ro'yxatga tutash bo'lishi shart:
+# "yetakchi kompaniyalardan biri Python, Django dasturchi qidiryapti" muqobil emas.
+_BIRI_KEYIN = re.compile(  # "Go, Java, Rust tillaridan (kamida) biri"
+    r"'?\w*(?:\s+[\w']+){0,3}?\s+(?:biri|bittasi|birortasi)(?:ni|da)?\b.*",
+    re.IGNORECASE | re.DOTALL,
+)
+_BIRI_OLDIN = re.compile(  # "one of: Go, Java", "any of the following languages: Go, Java"
+    r"\b(?:one|any|either)\s+of(?:\s+(?:the\s+following|these)(?:\s+\w+)?)?\s*:?\s*\(?$",
+    re.IGNORECASE,
+)
+
+# Bitta talab: ko'nikma yoki muqobil ko'nikmalar (bittasi yetarli)
+Talab = str | tuple[str, ...]
+
+
 @dataclass
 class Vakansiya:
     """Vakansiyada so'ralgan ko'nikmalar, matndagi tartibda."""
 
-    majburiy: list[str] = field(default_factory=list)
-    qoshimcha: list[str] = field(default_factory=list)
+    majburiy: list[Talab] = field(default_factory=list)
+    qoshimcha: list[Talab] = field(default_factory=list)
 
 
 def _sarlavha_turi(matn: str) -> str | None:
@@ -179,21 +208,69 @@ def _bolaklar(matn: str) -> list[tuple[str, str]]:
     return natija
 
 
+def _guruhlar(bolak: str) -> list[tuple[str, ...]]:
+    """Bo'lakdagi talablar: "Python, Go yoki Rust" -> [("Python",), ("Go", "Rust")]."""
+    orinlar = find_skills(bolak)
+    if not orinlar:
+        return []
+
+    oraliqlar = [bolak[a[1]:b[0]] for a, b in zip(orinlar, orinlar[1:])]
+    yokilar = [_YOKI.fullmatch(o) for o in oraliqlar]
+    ulangan = [bool(m) for m in yokilar]
+
+    def royxatni_ulash(indekslar: Iterable[int]) -> None:
+        """Vergul yoki "yoki" bilan uzluksiz davom etgan ro'yxatni bog'laydi."""
+        for i in indekslar:
+            if not yokilar[i] and not _VERGUL.fullmatch(oraliqlar[i]):
+                break
+            ulangan[i] = True
+
+    for i, m in enumerate(yokilar):
+        if m and m["vergul"]:  # "A, B, or C"
+            royxatni_ulash(range(i - 1, -1, -1))
+    for i, (boshi, _, _) in enumerate(orinlar):
+        if _BIRI_OLDIN.search(bolak[:boshi]):
+            royxatni_ulash(range(i, len(oraliqlar)))
+    if _BIRI_KEYIN.fullmatch(bolak[orinlar[-1][1]:]):
+        royxatni_ulash(range(len(oraliqlar) - 1, -1, -1))
+
+    guruhlar = [[orinlar[0][2]]]
+    for (_, _, nom), bogliq in zip(orinlar[1:], ulangan):
+        if not bogliq:
+            guruhlar.append([nom])
+        elif nom not in guruhlar[-1]:
+            guruhlar[-1].append(nom)
+    return [tuple(g) for g in guruhlar]
+
+
+def _ixcham(
+    guruhlar: list[tuple[str, ...]], tashqi: list[tuple[str, ...]]
+) -> list[tuple[str, ...]]:
+    """Takror va ortiqcha talablarni olib tashlaydi.
+
+    Python alohida shart bo'lsa, "Python yoki Java" o'z-o'zidan bajariladi va
+    alohida talab sanalmaydi. tashqi: ustunroq ro'yxat (qo'shimcha uchun majburiy).
+    """
+    natija: list[tuple[str, ...]] = []
+    for g in guruhlar:
+        qamragan = any(set(b) < set(g) for b in guruhlar) or any(
+            set(b) <= set(g) for b in tashqi + natija
+        )
+        if not qamragan:
+            natija.append(g)
+    return natija
+
+
 def analyze_vacancy(matn: str) -> Vakansiya:
     """Vakansiya matnidagi majburiy va qo'shimcha ko'nikmalarni qaytaradi."""
     matn = normalize_letters(cyrillic_to_latin(matn))
-    topilgan: dict[str, set[str]] = {MAJBURIY: set(), QOSHIMCHA: set()}
-    tartib: list[str] = []
-
+    topilgan: dict[str, list[tuple[str, ...]]] = {MAJBURIY: [], QOSHIMCHA: []}
     for tur, bolak in _bolaklar(matn):
-        konikmalar = extract_skills(bolak)
-        topilgan[tur].update(konikmalar)
-        tartib += [k for k in konikmalar if k not in tartib]
+        topilgan[tur] += _guruhlar(bolak)
 
+    majburiy = _ixcham(topilgan[MAJBURIY], [])
+    qoshimcha = _ixcham(topilgan[QOSHIMCHA], majburiy)
     return Vakansiya(
-        majburiy=[k for k in tartib if k in topilgan[MAJBURIY]],
-        qoshimcha=[
-            k for k in tartib
-            if k in topilgan[QOSHIMCHA] and k not in topilgan[MAJBURIY]
-        ],
+        majburiy=[g if len(g) > 1 else g[0] for g in majburiy],
+        qoshimcha=[g if len(g) > 1 else g[0] for g in qoshimcha],
     )
