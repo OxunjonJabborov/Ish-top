@@ -9,6 +9,7 @@
 - `skills.py` — `extract_skills`: lug'at + sinonimlar (DRF -> Django REST Framework), o'zbekcha qo'shimchalar (Python'da, Djangoni), kirill, havolalarni chiqarib tashlash
 - `vacancy.py` — `analyze_vacancy`: vakansiyadagi majburiy va qo'shimcha ko'nikmalar, muqobil talablar ("X yoki Y")
 - `scoring.py` — `score_resume`: 0–100 ball, daraja va tarkibiy qismlar (topilgan / yetishmagan)
+- `advice.py` — `explain_score` (HR uchun ball tushuntirishi), `recommend` (nomzod uchun tavsiyalar)
 
 ## Kundalik
 
@@ -60,6 +61,11 @@
 - 22 ta yangi test, jami 195 test o'tdi. Golden o'zgarmadi: kontakt va bo'limlar 100%, skills precision 98%, recall 100%. Eng sekin rezyume 365 ms. Muqobil talablar faqat to'qima matnlarda sinalgan.
 - Ma'lum cheklovlar: "Django, Flask yoki FastAPI" (belgisiz) da faqat oxirgi ikkitasi muqobil, Django shart sanaladi ("Python, Django yoki Flask" dan farqlab bo'lmaydi); "Docker/Kubernetes" ikkalasi ham talab; "Python va Django yoki Java va Spring" kabi juftliklar noto'g'ri guruhlanadi.
 
+### 2026-12-31 — tushuntirish va tavsiyalar (1-bo'lak)
+- `src/rezyume/advice.py`: `explain_score(baho)` har bir qism bo'yicha bittadan qator ("Majburiy ko'nikmalar: 2 tadan 1 tasi bor, 35/70 ball. Bor: ... Topilmadi: ..."). `recommend(baho, yashirin)` yetishmagan har bir narsa uchun tavsiya va u necha ball qo'shishini (`foyda`) qaytaradi; yashirin havolalar uchun "matnda to'liq yozing".
+- 11 ta yangi test, jami 206 test o'tdi. Golden o'zgarmadi: kontakt va bo'limlar 100%, skills precision 98%, recall 100%. Eng sekin rezyume 195 ms (bittadan o'lchov, oldingisi 365 ms; tahlil kodi o'zgarmagan).
+- Tavsiya matnlari faqat to'qima rezyumelarda sinalgan.
+
 ## Kelishilgan qarorlar
 - Keyinroq (3-versiya, MVP'dan keyin): oddiy foydalanuvchilar uchun FlowCV kabi CV tayyorlash funksiyalari qo'shiladi (2026-12-28).
 - Ball vaznlari 70/15/10/5 tasdiqlandi (2026-12-28). Haqiqiy vakansiyalar yig'ilgach, HR bahosi bilan solishtirib qayta ko'riladi.
@@ -68,7 +74,7 @@
 - Buning uchun pdf.py PDF ichidagi havola annotatsiyalarini (URI) ham o'qishi kerak: yorliq ortida havola bor-yo'qligini bilish uchun.
 
 ## Keyingi qadam
-README'dagi "Yo'l xaritasi" bo'yicha **8. O'zbekcha tushuntirish va tavsiyalar**: `Baho.qismlar[...].yetishmagan` va `hidden_contacts` natijasidan yoziladi; sana formati, so'zlar soni va o'lchanadigan natijalar tekshiruvi ham shu yerda.
+8-qadamning 2-bo'lagi: rezyume matni sifati tekshiruvi (sana formati, so'zlar soni, raqam/foizli o'lchanadigan natijalar) va ular uchun tavsiyalar. Shundan keyin README'da 8-qadam ✅ qilinadi va 9-qadam (tezlik, p95 o'lchovi) boshlanadi.
 2026-12-24: loyiha HR yo'nalishiga o'tkazildi (asosiy mijoz HR, ko'p rezyume + saralash + CSV MVP'ga kirdi).
 
 ## Savollar
