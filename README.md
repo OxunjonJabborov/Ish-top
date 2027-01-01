@@ -93,7 +93,7 @@ Tizim qo'lda belgilangan test to'plamida (golden dataset: 20+ rezyume, 10+ vakan
 5. ✅ PDF'dagi yashirin havolalarni o'qish (yorliq ortidagi URL)
 6. ✅ Vakansiya tahlili: majburiy va qo'shimcha talablar
 7. ✅ Ball (0–100) va uning tarkibiy qismlari
-8. O'zbekcha tushuntirish va tavsiyalar
+8. ✅ O'zbekcha tushuntirish va tavsiyalar
 9. PDF o'qishni tezlashtirish (< 300 ms)
 10. REST API (FastAPI): bitta va ko'p rezyume
 11. Saralash va CSV eksport
@@ -104,4 +104,4 @@ Tizim qo'lda belgilangan test to'plamida (golden dataset: 20+ rezyume, 10+ vakan
 
 ## Holat
 
-🚧 Loyiha ishlab chiqilmoqda. Joriy qadam: **8. O'zbekcha tushuntirish va tavsiyalar**.
+🚧 Loyiha ishlab chiqilmoqda. Joriy qadam: **9. PDF o'qishni tezlashtirish (< 300 ms)**.
