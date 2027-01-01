@@ -2,6 +2,7 @@
 
     explain_score(baho)            -> HR uchun: har bir ball qayerdan keldi
     recommend(baho, yashirin)      -> nomzod uchun: nimani tuzatish kerak
+    recommend_quality(sifat)       -> nomzod uchun: matn sifati (ballsiz)
 
 Tavsiyalar muhimlik tartibida qaytadi: avval majburiy ko'nikmalar, keyin
 qo'shimcha, bo'limlar va kontaktlar. Ko'nikma haqidagi tavsiya yolg'on yozishga
@@ -10,6 +11,7 @@ undamaydi: faqat tajribasi bo'lsa qo'shish so'raladi.
 
 from dataclasses import dataclass
 
+from rezyume.quality import Sifat
 from rezyume.scoring import Baho, Qism
 
 QISM_NOMLARI = {
@@ -34,6 +36,10 @@ KONTAKT_NOMLARI = {
     "telegram": "Telegram",
 }
 
+# Bir-ikki sahifali rezyume uchun odatiy hajm (so'z)
+KAM_SOZ = 150
+KOP_SOZ = 1000
+
 _NOMLAR = BOLIM_NOMLARI | KONTAKT_NOMLARI
 
 
@@ -41,7 +47,7 @@ _NOMLAR = BOLIM_NOMLARI | KONTAKT_NOMLARI
 class Tavsiya:
     """Bitta tavsiya.
 
-    qism: ballning qaysi qismiga tegishli (Baho.qismlar kaliti).
+    qism: ballning qaysi qismiga tegishli (Baho.qismlar kaliti) yoki "sifat".
     foyda: bajarilsa necha ball qo'shiladi; 0 bo'lsa ballga ta'sir qilmaydi.
     """
 
@@ -125,3 +131,29 @@ def recommend(baho: Baho, yashirin: dict[str, str] | None = None) -> list[Tavsiy
         if nom not in ballga_kirgan:
             tavsiyalar.append(Tavsiya("kontaktlar", _yashirin_matni(nom, qiymat)))
     return tavsiyalar
+
+
+def recommend_quality(sifat: Sifat) -> list[Tavsiya]:
+    """Matn sifati bo'yicha tavsiyalar. Ballga ta'sir qilmaydi (foyda 0)."""
+    matnlar = []
+    if sifat.natijalar == []:
+        matnlar.append(
+            "Ish tajribasi va loyihalarda o'lchanadigan natija topilmadi. Haqiqiy "
+            "raqam bo'lsa qo'shing: necha foiz, necha foydalanuvchi, qancha vaqt."
+        )
+    if sifat.sanasiz:
+        matnlar.append("Ish tajribasida sana yo'q. Har bir ish uchun boshlangan va tugagan oy-yilni yozing.")
+    elif len(sifat.sana_formatlari) > 1:
+        matnlar.append(
+            f"Tajriba va loyihalarda sanalar har xil yozilgan ({', '.join(sifat.sana_formatlari)}). "
+            "Hammasini bir xil formatda yozing, masalan: 03.2024."
+        )
+    elif sifat.sana_formatlari == ["faqat yil"]:
+        matnlar.append("Tajriba va loyihalarda faqat yil yozilgan. Oyini ham ko'rsating, masalan: 03.2024.")
+    if sifat.sozlar < KAM_SOZ:
+        matnlar.append(
+            f"Rezyume juda qisqa ({sifat.sozlar} so'z). Vazifalaringiz va natijalaringizni batafsilroq yozing."
+        )
+    elif sifat.sozlar > KOP_SOZ:
+        matnlar.append(f"Rezyume juda uzun ({sifat.sozlar} so'z). Vakansiyaga aloqasi yo'q qismlarni qisqartiring.")
+    return [Tavsiya("sifat", matn) for matn in matnlar]

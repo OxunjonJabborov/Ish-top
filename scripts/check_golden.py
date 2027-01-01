@@ -19,6 +19,7 @@ sys.path.insert(0, str(ILDIZ / "src"))
 
 from rezyume.contacts import extract_contacts, hidden_contacts  # noqa: E402
 from rezyume.pdf import read_pdf  # noqa: E402
+from rezyume.quality import check_quality  # noqa: E402
 from rezyume.sections import split_sections  # noqa: E402
 from rezyume.skills import extract_skills  # noqa: E402
 
@@ -47,6 +48,7 @@ def main() -> int:
         yashirin = hidden_contacts(natija, pdf.havolalar)
         bolimlar = split_sections(matn).keys() & BOLIMLAR
         konikmalar = set(extract_skills(matn))
+        sifat = check_quality(matn)
         vaqtlar.append((time.perf_counter() - boshlanish) * 1000)
 
         print(f"\n{javob['fayl']}  [{javob.get('holat', '?')}]")
@@ -61,6 +63,11 @@ def main() -> int:
 
         if yashirin:  # golden'da belgilanmagan, faqat ma'lumot uchun
             print(f"  ℹ️ faqat havola ortida: {sorted(yashirin)}")
+
+        # golden'da belgilanmagan, faqat ma'lumot uchun
+        natijalar = "-" if sifat.natijalar is None else len(sifat.natijalar)
+        sanalar = ", ".join(sifat.sana_formatlari) or "-"
+        print(f"  ℹ️ sifat: {sifat.sozlar} so'z, sanalar: {sanalar}, raqamli natija: {natijalar}")
 
         kutilgan = set(javob["sections"])
         ortiqcha, tushgan = bolimlar - kutilgan, kutilgan - bolimlar
