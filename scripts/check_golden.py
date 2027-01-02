@@ -10,6 +10,7 @@ Ko'nikmalar hali chiqish kodiga ta'sir qilmaydi (faqat o'lchanadi).
 """
 
 import json
+import math
 import sys
 import time
 from pathlib import Path
@@ -23,9 +24,22 @@ from rezyume.quality import check_quality  # noqa: E402
 from rezyume.sections import split_sections  # noqa: E402
 from rezyume.skills import extract_skills  # noqa: E402
 
+TAKROR = 20  # tezlikni barqaror o'lchash uchun har rezyume necha marta tahlil qilinadi
+
 GOLDEN = ILDIZ / "data" / "golden"
 MAYDONLAR = ["email", "phone", "linkedin", "github", "telegram", "location"]
 BOLIMLAR = {"summary", "experience", "education", "skills", "projects", "languages"}
+
+
+def tahlil_vaqti(data: bytes) -> float:
+    """Bitta rezyumening to'liq tahlili (PDF o'qish + hamma modullar), ms."""
+    boshlanish = time.perf_counter()
+    pdf = read_pdf(data)
+    hidden_contacts(extract_contacts(pdf.matn), pdf.havolalar)
+    split_sections(pdf.matn)
+    extract_skills(pdf.matn)
+    check_quality(pdf.matn)
+    return (time.perf_counter() - boshlanish) * 1000
 
 
 def main() -> int:
@@ -41,15 +55,15 @@ def main() -> int:
 
     for fayl in jsonlar:
         javob = json.loads(fayl.read_text(encoding="utf-8"))
-        boshlanish = time.perf_counter()
-        pdf = read_pdf(GOLDEN / javob["fayl"])
+        data = (GOLDEN / javob["fayl"]).read_bytes()
+        pdf = read_pdf(data)
         matn = pdf.matn
         natija = extract_contacts(matn)
         yashirin = hidden_contacts(natija, pdf.havolalar)
         bolimlar = split_sections(matn).keys() & BOLIMLAR
         konikmalar = set(extract_skills(matn))
         sifat = check_quality(matn)
-        vaqtlar.append((time.perf_counter() - boshlanish) * 1000)
+        vaqtlar.append(sorted(tahlil_vaqti(data) for _ in range(TAKROR)))
 
         print(f"\n{javob['fayl']}  [{javob.get('holat', '?')}]")
         for maydon in MAYDONLAR:
@@ -99,7 +113,9 @@ def main() -> int:
     kp = ktp / (ktp + kfp) if ktp + kfp else 0
     kr = ktp / (ktp + kfn) if ktp + kfn else 0
     print(f"  skills    precision {kp:.0%} (maqsad ≥95%), recall {kr:.0%} (maqsad ≥90%)")
-    print(f"  eng sekin: {max(vaqtlar):.0f} ms (PDF o'qish + tahlil)")
+    # Eng sekin rezyumening p95 vaqti (TAKROR marta o'lchashdan)
+    p95 = max(v[math.ceil(0.95 * len(v)) - 1] for v in vaqtlar)
+    print(f"  tezlik    p95 {p95:.0f} ms, eng sekin rezyume (maqsad < 300 ms)")
 
     hammasi_togri = all(togri[m] == jami for m in MAYDONLAR) and not (fp or fn)
     return 0 if hammasi_togri else 1

@@ -3,7 +3,7 @@
 ## Tayyor
 - `normalize.py` — yangi alifbo va apostroflarni yagona shaklga keltirish
 - `kirill.py` — kirill -> lotin
-- `pdf.py` — `read_pdf` (matn + havolalar), `extract_text`, `(cid:N)` tozalash
+- `pdf.py` — `read_pdf` (matn + havolalar, pypdfium2), `extract_text`, `(cid:N)` tozalash
 - `contacts.py` — `extract_contacts` (golden: 5/5 hamma maydonda), `hidden_contacts` (faqat havola ortidagi kontaktlar)
 - `sections.py` — `split_sections` (golden: precision 100%, recall 100%)
 - `skills.py` — `extract_skills`: lug'at + sinonimlar (DRF -> Django REST Framework), o'zbekcha qo'shimchalar (Python'da, Djangoni), kirill, havolalarni chiqarib tashlash
@@ -74,6 +74,14 @@
 - Sifat golden'da belgilanmagan, shuning uchun aniqligi **o'lchanmagan**; 6 ta rezyume natijasi qo'lda ko'rildi, natija 3 tasida topildi.
 - Ma'lum cheklovlar: yakka yil ("Loyiha 2026") format deb sanalmaydi; "33 security tests" kabi har qanday "son + so'z" natija sanaladi; so'z bilan yozilgan son ("besh foiz") topilmaydi.
 
+### 2027-01-02 — PDF o'qish tezligi (9-qadam)
+- `pdf.py`: pdfplumber o'rniga pypdfium2. PDFium'ning tayyor matni ustunli rezyumelarda sanani ish joyidan ajratgani uchun faqat belgilar va o'rni olinadi, qatorlar koordinata bo'yicha yig'iladi. PDFium oqimlarga (thread) chidamsiz, shuning uchun o'qish qulf (`_QULF`) ostida.
+- `requirements.txt` dan pdfplumber va unga tegishli paketlar olib tashlandi.
+- `check_golden.py`: har rezyume 20 marta tahlil qilinadi, eng sekin rezyumening p95 vaqti chiqadi.
+- Tezlik (to'liq tahlil): p95 **38 ms** (maqsad < 300 ms). Faqat PDF o'qish, 2 sahifali 2 ta rezyume: mediana ~190-200 ms -> ~14-19 ms.
+- 6 ta yangi test, jami 259 test o'tdi. Golden o'zgarmadi: kontakt va bo'limlar 100%, skills precision 98%, recall 100%. Havolalar 6 tasida ham eskisi bilan bir xil, matn 5 tasida aynan bir xil; 6-sida eski kod "yönalişi" ni "yöna lişi" deb bo'lib yuborardi, endi to'g'ri.
+- Ma'lum cheklovlar: so'z oralig'i chegaralari (0.1, "f" dan keyin 0.03) shu 6 ta rezyumeda tanlangan; harflari ataylab siyrak yozilgan sarlavha ("S K I L L S") harflarga bo'linib ketishi mumkin; burilgan sahifada PDFium tartibi ishlatiladi; 50 ta rezyume tezligi hali o'lchanmagan.
+
 ## Kelishilgan qarorlar
 - Keyinroq (3-versiya, MVP'dan keyin): oddiy foydalanuvchilar uchun FlowCV kabi CV tayyorlash funksiyalari qo'shiladi (2026-12-28).
 - Ball vaznlari 70/15/10/5 tasdiqlandi (2026-12-28). Haqiqiy vakansiyalar yig'ilgach, HR bahosi bilan solishtirib qayta ko'riladi.
@@ -82,7 +90,7 @@
 - Buning uchun pdf.py PDF ichidagi havola annotatsiyalarini (URI) ham o'qishi kerak: yorliq ortida havola bor-yo'qligini bilish uchun.
 
 ## Keyingi qadam
-9-qadam: tezlik. Avval barqaror o'lchov (har rezyume bir necha marta, p95), keyin pypdfium2'ni sinab ko'rish; golden natijalari yomonlashmasligi shart.
+10-qadam: REST API. Avval bitta rezyume + vakansiya matni uchun FastAPI endpoint (sinxron, xatolar o'zbekcha), keyin ko'p rezyume (50 tagacha) va uning tezligini o'lchash (< 10 s).
 2026-12-24: loyiha HR yo'nalishiga o'tkazildi (asosiy mijoz HR, ko'p rezyume + saralash + CSV MVP'ga kirdi).
 
 ## Savollar

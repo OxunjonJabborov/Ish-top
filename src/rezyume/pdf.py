@@ -2,18 +2,31 @@
 
 MVP chegarasi (README): faqat matnli PDF, 5 MB gacha.
 Skanerlangan (rasm ko'rinishidagi) PDF qo'llab-quvvatlanmaydi.
+
+PDF'ni pypdfium2 o'qiydi (pdfplumber'dan ancha tez). Uning tayyor matni
+ustunli rezyumelarda sanani ish joyidan ajratib yuboradi, shuning uchun
+faqat belgilar va ularning o'rni olinadi, qatorlarni o'zimiz yig'amiz.
 """
 
-import io
+import ctypes
 import re
+import threading
 from dataclasses import dataclass, field
 from pathlib import Path
 
-import pdfplumber
-from pdfplumber.utils.exceptions import PdfminerException
+import pypdfium2 as pdfium
+import pypdfium2.raw as pdfium_c
 
 MAKS_HAJM = 5 * 1024 * 1024  # 5 MB
 MIN_BELGILAR = 20  # bundan kam matn bo'lsa, PDF skanerlangan deb hisoblaymiz
+
+QATOR_FARQI = 3  # asos chiziqlari shuncha punktgacha farq qilsa, bitta qator
+SOZ_ORALIGI = 0.1  # belgilar orasi harf balandligining shu qismidan katta bo'lsa, bo'sh joy
+F_ORALIGI = 0.03  # "f" ning uchi o'ngga chiqib turadi, undan keyingi oraliq kichik ko'rinadi
+
+# PDFium bir vaqtda bir nechta oqimdan (thread) chaqirilishi mumkin emas,
+# API esa so'rovlarni alohida oqimlarda yurgizadi.
+_QULF = threading.Lock()
 
 # "javascript:...", "file:..." kabi havolalar kerak emas
 _SXEMA = re.compile(r"([a-z][a-z0-9+.\-]*):(?!\d)", re.IGNORECASE)
@@ -63,15 +76,111 @@ def _cid_tozala(matn: str) -> str:
     return re.sub(r"\(cid:\d+\)", "", matn)
 
 
-def _havolalarni_ol(sahifa) -> list[str]:
+def _belgilarni_ol(sahifa) -> list[tuple[float, float, float, float, str]]:
+    """Sahifadagi belgilar: (asos chizig'i, chap, o'ng, balandlik, belgi)."""
+    matn_sahifa = sahifa.get_textpage()
+    asos_x, asos_y = ctypes.c_double(), ctypes.c_double()
+    belgilar = []
+    try:
+        for i in range(matn_sahifa.count_chars()):
+            # PDFium o'zi qo'shgan bo'sh joy va qator oxirlari kerak emas
+            if pdfium_c.FPDFText_IsGenerated(matn_sahifa, i) == 1:
+                continue
+            kod = pdfium_c.FPDFText_GetUnicode(matn_sahifa, i)
+            if kod in (0, 0xFFFE, 0xFFFF):
+                belgi = "(cid:0)"  # shrift jadvalida yo'q, _cid_tozala hal qiladi
+            elif kod == 2:
+                belgi = "-"  # PDFium qator oxiridagi defisni shunday belgilaydi
+            elif kod < 32:
+                continue
+            else:
+                belgi = chr(kod)
+            _, past, ong, tepa = matn_sahifa.get_charbox(i, loose=True)
+            pdfium_c.FPDFText_GetCharOrigin(matn_sahifa, i, asos_x, asos_y)
+            belgilar.append((asos_y.value, asos_x.value, ong, tepa - past, belgi))
+    finally:
+        matn_sahifa.close()
+    return belgilar
+
+
+def _qatorlarga_yig(belgilar: list[tuple[float, float, float, float, str]]) -> str:
+    """Belgilarni o'rniga qarab qatorlarga yig'adi: yuqoridan pastga, chapdan o'ngga."""
+    qatorlar = []
+    oldingi_asos = None
+    for belgi in sorted(belgilar, key=lambda b: -b[0]):
+        if oldingi_asos is None or oldingi_asos - belgi[0] > QATOR_FARQI:
+            qatorlar.append([])
+        qatorlar[-1].append(belgi)
+        oldingi_asos = belgi[0]
+
+    natija = []
+    for qator in qatorlar:
+        bolaklar = []
+        oldingi_ong, chegara = None, SOZ_ORALIGI
+        for _, chap, ong, balandlik, belgi in sorted(qator, key=lambda b: b[1]):
+            if oldingi_ong is not None and chap - oldingi_ong > chegara * balandlik:
+                bolaklar.append(" ")
+            bolaklar.append(belgi)
+            oldingi_ong = ong
+            chegara = F_ORALIGI if belgi == "f" else SOZ_ORALIGI
+        # UTF-16 juftlari (emoji) ikkita belgi bo'lib keladi, birlashtiramiz
+        matn = "".join(bolaklar).encode("utf-16", "surrogatepass").decode("utf-16", "ignore")
+        natija.append(" ".join(matn.split()))
+    return "\n".join(q for q in natija if q)
+
+
+def _sahifa_matni(sahifa) -> str:
+    """Bitta sahifaning matni."""
+    if sahifa.get_rotation():
+        # Burilgan sahifada koordinatalar boshqacha, PDFium tartibiga ishonamiz
+        matn_sahifa = sahifa.get_textpage()
+        try:
+            return matn_sahifa.get_text_bounded().replace("\r\n", "\n")
+        finally:
+            matn_sahifa.close()
+    return _qatorlarga_yig(_belgilarni_ol(sahifa))
+
+
+def _havola_uri(hujjat, havola) -> str:
+    """Havola annotatsiyasining URI'si (ichki havolada bo'sh satr)."""
+    amal = pdfium_c.FPDFLink_GetAction(havola)
+    if not amal:
+        return ""
+    uzunlik = pdfium_c.FPDFAction_GetURIPath(hujjat, amal, None, 0)
+    bufer = ctypes.create_string_buffer(max(uzunlik, 1))
+    pdfium_c.FPDFAction_GetURIPath(hujjat, amal, bufer, uzunlik)
+    # Buzuq kodlangan havola butun rezyumeni o'qishga xalaqit bermasin.
+    return bufer.value.decode("utf-8", "replace").strip()
+
+
+def _havolalarni_ol(hujjat, sahifa) -> list[str]:
     """Sahifadagi havola annotatsiyalarining URI'lari, yuqoridan pastga."""
-    havolalar = []
-    for h in sorted(sahifa.hyperlinks, key=lambda h: (h["top"], h["x0"])):
-        uri = (h.get("uri") or "").strip()
+    topilgan = []
+    orin = ctypes.c_int(0)
+    havola = pdfium_c.FPDF_LINK()
+    while pdfium_c.FPDFLink_Enumerate(sahifa, orin, havola):
+        uri = _havola_uri(hujjat, havola)
         sxema = _SXEMA.match(uri)
         if uri and (not sxema or sxema.group(1).lower() in RUXSAT_SXEMALAR):
-            havolalar.append(uri)
-    return havolalar
+            joy = pdfium_c.FS_RECTF()
+            pdfium_c.FPDFLink_GetAnnotRect(havola, joy)
+            topilgan.append((-joy.top, joy.left, uri))
+    return [uri for _, _, uri in sorted(topilgan)]
+
+
+def _sahifalarni_oqi(data: bytes) -> tuple[list[str], list[str]]:
+    """Hamma sahifalarning matnlari va havolalari."""
+    matnlar, havolalar = [], []
+    with _QULF:
+        hujjat = pdfium.PdfDocument(data)
+        try:
+            for sahifa in hujjat:
+                matnlar.append(_sahifa_matni(sahifa))
+                havolalar.extend(_havolalarni_ol(hujjat, sahifa))
+                sahifa.close()
+        finally:
+            hujjat.close()
+    return matnlar, havolalar
 
 
 def read_pdf(manba: str | Path | bytes) -> PDFMazmun:
@@ -90,11 +199,8 @@ def read_pdf(manba: str | Path | bytes) -> PDFMazmun:
 
     # 2. PDF'ni ochib, har bir sahifadan matn olamiz.
     try:
-        # Buzuq kodlangan havola butun rezyumeni o'qishga xalaqit bermasin.
-        with pdfplumber.open(io.BytesIO(data), raise_unicode_errors=False) as pdf:
-            sahifalar = [sahifa.extract_text() or "" for sahifa in pdf.pages]
-            havolalar = [h for sahifa in pdf.pages for h in _havolalarni_ol(sahifa)]
-    except PdfminerException as xato:
+        sahifalar, havolalar = _sahifalarni_oqi(data)
+    except pdfium.PdfiumError as xato:
         raise PDFOqilmadi("Fayl PDF emas yoki buzilgan.") from xato
 
     matn = "\n\n".join(s.strip() for s in sahifalar if s.strip())
