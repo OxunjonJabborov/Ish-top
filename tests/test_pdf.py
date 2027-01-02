@@ -1,3 +1,5 @@
+from concurrent.futures import ThreadPoolExecutor
+
 import pytest
 from fpdf import FPDF
 
@@ -8,6 +10,7 @@ from rezyume.pdf import (
     PDFOqilmadi,
     PDFXatosi,
     _cid_tozala,
+    _qatorlarga_yig,
     extract_text,
     read_pdf,
 )
@@ -101,3 +104,50 @@ def test_xavfli_sxemalar_tashlab_yuboriladi():
 
 def test_havolasiz_pdf():
     assert read_pdf(pdf_yarat("Havolasi yo'q oddiy rezyume")).havolalar == []
+
+
+def test_sana_ish_joyi_bilan_bir_qatorda():
+    # Ustunli rezyume: PDF ichida avval hamma sanalar, keyin ish joylari yozilgan
+    pdf = FPDF()
+    pdf.set_font("Helvetica", size=12)
+    pdf.add_page()
+    for i, sana in enumerate(("2024 - 2025", "2022 - 2023")):
+        pdf.text(150, 30 + i * 10, sana)
+    for i, ish in enumerate(("Backend dasturchi", "Kichik dasturchi")):
+        pdf.text(20, 30 + i * 10, ish)
+    assert extract_text(bytes(pdf.output())) == (
+        "Backend dasturchi 2024 - 2025\nKichik dasturchi 2022 - 2023"
+    )
+
+
+def belgi(chap: float, harf: str, ong: float | None = None, asos: float = 100):
+    """Balandligi 10, eni 5 punkt bo'lgan belgi."""
+    return (asos, chap, chap + 5 if ong is None else ong, 10, harf)
+
+
+def test_bosh_joy_belgisi_yoq_pdfda_sozlar_ajraladi():
+    # Ba'zi PDF'larda bo'sh joy belgisi yo'q, faqat harflar orasi ochiq
+    assert _qatorlarga_yig([belgi(0, "a"), belgi(5.2, "b"), belgi(11.5, "c")]) == "ab c"
+
+
+def test_f_dan_keyingi_kichik_oraliq():
+    assert _qatorlarga_yig([belgi(0, "o"), belgi(5, "f"), belgi(10.4, "I")]) == "of I"
+    assert _qatorlarga_yig([belgi(0, "f", ong=6), belgi(5, "o")]) == "fo"
+
+
+def test_biroz_surilgan_belgi_shu_qatorda_qoladi():
+    belgilar = [belgi(5, "b", asos=98), belgi(0, "a"), belgi(0, "c", asos=85)]
+    assert _qatorlarga_yig(belgilar) == "ab\nc"
+
+
+def test_emoji_juftligi_birlashadi():
+    yuqori, past = "\ud83d", "\ude80"  # raketa belgisining UTF-16 juftligi
+    assert _qatorlarga_yig([belgi(0, yuqori), belgi(0, past)]) == "\U0001f680"
+
+
+def test_bir_vaqtda_bir_nechta_oqimdan_oqish():
+    # API so'rovlarni alohida oqimlarda yurgizadi, PDFium esa bunga chidamaydi
+    pdflar = [pdf_yarat(f"Nomzod raqami {i} uchun rezyume") for i in range(20)]
+    with ThreadPoolExecutor(8) as oqimlar:
+        matnlar = list(oqimlar.map(extract_text, pdflar))
+    assert matnlar == [f"Nomzod raqami {i} uchun rezyume" for i in range(20)]
